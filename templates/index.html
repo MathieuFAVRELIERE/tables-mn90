@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Tables MN90</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include "_source.html" %}
+
+  <h1>🤿 Tables MN90</h1>
+  <p class="menu"><a href="/">Plongée simple</a> · <a href="/deux-plongees">Deux plongées</a> · <a href="/quiz">🎯 Quiz</a></p>
+
+  <!-- Le formulaire : method="POST" envoie les valeurs à app.py -->
+  <form method="POST" class="carte">
+    Profondeur (m) : <input type="number" name="profondeur" value="{{ profondeur }}" min="1" required>
+    Durée (min) : <input type="number" name="duree" value="{{ duree }}" min="1" required>
+    <button type="submit">Calculer</button>
+  </form>
+
+  <!-- Partie affichée seulement s'il y a un résultat -->
+  {% if resultat %}
+  <div class="carte">
+    {% if resultat is string %}
+      <!-- lire_table() a renvoyé un texte : "Hors table..." -->
+      <p class="erreur">⚠️ {{ resultat }}</p>
+    {% else %}
+      <p>Lecture dans la table : <b>{{ resultat.profondeur_lue }} m / {{ resultat.duree_lue }} min</b></p>
+
+      {% if resultat.secours %}
+        <p class="alerte">⛔ Au-delà de 60 m, la plongée est interdite : les lignes 62 et 65 m sont des tables
+          de secours (dépassement accidentel), puis aucune plongée pendant 12 h.</p>
+      {% endif %}
+
+      {% if resultat.paliers %}
+        <ul>
+        {% for prof, minutes in resultat.paliers.items() %}
+          <li>Palier à {{ prof }} m : <b>{{ minutes }} min</b></li>
+        {% endfor %}
+        </ul>
+      {% else %}
+        <p>Pas de palier obligatoire.</p>
+      {% endif %}
+
+      <p>DTR : <b>{{ resultat.dtr }} min</b> &nbsp;|&nbsp; GPS : <b>{{ resultat.gps }}</b></p>
+      {% if resultat.gps == "*" %}
+        <p class="petit">GPS * : pas de plongée successive possible après cette plongée.</p>
+      {% endif %}
+
+      <canvas id="graphique"></canvas>
+      <p id="info-plongeur"></p>
+      <button id="pause">⏸ Pause</button>
+      <button id="rejouer">↺ Rejouer</button>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- La page du PDF officiel avec la ligne encadrée -->
+  {% include "_vues_pdf.html" %}
+
+  <p><small>Outil pédagogique : ne pas utiliser pour planifier une vraie plongée.</small></p>
+
+  {% if points %}
+  <!-- Charger la bibliothèque Chart.js depuis internet -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="{{ url_for('static', filename='plongeur.js') }}"></script>
+  <script>
+    // Les points calculés en Python, convertis en JavaScript
+    const points = {{ points | tojson }};
+
+    const chart = new Chart(document.getElementById("graphique"), {
+      type: "line",
+      data: {
+        datasets: [{ data: points, borderColor: "#f5a623", borderWidth: 3, pointRadius: 3 }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { type: "linear", title: { display: true, text: "Temps (min)", color: "white" },
+               ticks: { color: "white" }, grid: { color: "rgba(255,255,255,0.15)" } },
+          y: { reverse: true, min: 0, title: { display: true, text: "Profondeur (m)", color: "white" },
+               ticks: { color: "white" }, grid: { color: "rgba(255,255,255,0.15)" } }
+        }
+      }
+    });
+
+    animerPlongeur(chart, [{ nom: "Plongée", points: points }]);
+  </script>
+  {% endif %}
+</body>
+</html>

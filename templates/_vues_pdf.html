@@ -1,0 +1,43 @@
+{# Pages du PDF officiel avec la ligne / la case lue encadrée.
+   Inclus dans index.html et deux_plongees.html ; utilise la variable "vues" envoyée par app.py.
+   Attention : on écrit ce commentaire en Jinja (accolade-dièse) et pas en HTML,
+   sinon Jinja exécuterait les balises qu'il contient. #}
+{% if vues %}
+<div class="carte">
+  <h2>📖 Dans la table officielle</h2>
+  <p class="petit">Cadre rouge = ce que tu lis. Pour vérifier sur le document d'origine :
+    <a href="{{ lien_pdf }}" target="_blank" rel="noopener">ouvrir le PDF FFESSM</a>.</p>
+
+  {% for vue in vues %}
+    <h3>{{ vue.titre }}</h3>
+    <div class="defilement {{ 'paysage' if vue.paysage }}">
+      <div class="page-pdf">
+        <!-- clic sur l'image = l'ouvrir en grand dans un nouvel onglet -->
+        <a href="{{ url_for('static', filename=vue.image) }}" target="_blank">
+          <img src="{{ url_for('static', filename=vue.image) }}" alt="Page du PDF MN90 FFESSM" title="Cliquer pour agrandir">
+        </a>
+        {% for c in vue.cadres %}
+          <div class="cadre {{ c.style }}"
+               style="left: {{ c.x }}%; top: {{ c.y }}%; width: {{ c.l }}%; height: {{ c.h }}%;"></div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+  // Fait défiler chaque zone pour montrer le cadre rouge
+  function centrerCadres() {
+    document.querySelectorAll(".defilement").forEach(function (zone) {
+      const cadre = zone.querySelector(".cadre.principal");
+      if (cadre && zone.offsetParent !== null) {          // seulement si la zone est visible
+        zone.scrollTop = cadre.offsetTop - zone.clientHeight / 2 + cadre.offsetHeight / 2;
+      }
+    });
+  }
+  window.addEventListener("load", centrerCadres);                  // quand les images sont chargées
+  document.querySelectorAll("details").forEach(function (d) {      // quand on ouvre une réponse du quiz
+    d.addEventListener("toggle", centrerCadres);
+  });
+</script>
+{% endif %}

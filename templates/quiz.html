@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz MN90</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include "_source.html" %}
+
+  <h1>🎯 Quiz MN90</h1>
+  <p class="menu"><a href="/">Plongée simple</a> · <a href="/deux-plongees">Deux plongées</a> · <a href="/quiz">🎯 Quiz</a></p>
+
+  <!-- Choix du thème : chaque bouton est un lien vers /quiz?theme=... -->
+  <div class="themes">
+    <a class="bouton {{ 'actif' if not theme }}" href="/quiz">🎲 Au hasard</a>
+    <a class="bouton {{ 'actif' if theme == 'simple' }}" href="/quiz?theme=simple">Plongée simple</a>
+    <a class="bouton {{ 'actif' if theme == 'consecutive' }}" href="/quiz?theme=consecutive">Consécutive</a>
+    <a class="bouton {{ 'actif' if theme == 'successive' }}" href="/quiz?theme=successive">Successive</a>
+    <a class="bouton {{ 'actif' if theme == 'regle' }}" href="/quiz?theme=regle">Règles</a>
+  </div>
+
+  <div class="carte">
+    <p class="petit">{{ q.theme }}</p>
+    <h2>{{ q.enonce }}</h2>
+    <p class="petit">Prends le temps de chercher avec ta table, puis découvre la réponse. 🤿</p>
+
+    <!-- <details> : un bloc qui s'ouvre et se ferme au clic, sans JavaScript -->
+    <details class="reponse">
+      <summary>👀 Voir la réponse</summary>
+      <p class="solution">{{ q.reponse }}</p>
+
+      {% if q.explication or q.vues %}
+      <details class="reponse">
+        <summary>💡 Voir l'explication</summary>
+        <ol>
+          {% for ligne in q.explication %}
+            <li>{{ ligne }}</li>
+          {% endfor %}
+        </ol>
+        {% include "_vues_pdf.html" %}
+      </details>
+      {% endif %}
+    </details>
+
+    <!-- On garde le même thème pour la question suivante -->
+    <p><a class="bouton" href="/quiz{{ '?theme=' ~ theme if theme }}">Question suivante →</a></p>
+  </div>
+
+  <p><small>Outil pédagogique : ne pas utiliser pour planifier une vraie plongée.</small></p>
+</body>
+</html>

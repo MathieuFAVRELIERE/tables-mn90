@@ -1,0 +1,11 @@
+# Environnement Python créé par les lanceurs (lourd, propre à chaque ordinateur)
+.venv/
+__pycache__/
+*.pyc
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# PDF source (téléchargeable depuis le lien officiel)
+MN90.pdf

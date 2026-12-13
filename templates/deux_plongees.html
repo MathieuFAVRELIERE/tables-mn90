@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Deux plongées - MN90</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include "_source.html" %}
+
+  <h1>🤿 Deux plongées</h1>
+  <p class="menu"><a href="/">Plongée simple</a> · <a href="/deux-plongees">Deux plongées</a> · <a href="/quiz">🎯 Quiz</a></p>
+
+  <!-- Formulaire : 5 cases -->
+  <form method="POST" class="carte">
+    <p><b>1re plongée</b> : <input type="number" name="p1" value="{{ saisie.p1 }}" min="1" required> m
+       &nbsp; <input type="number" name="d1" value="{{ saisie.d1 }}" min="1" required> min</p>
+    <p><b>Intervalle</b> : <input type="text" name="intervalle" value="{{ saisie.intervalle }}"
+       placeholder="1:15" pattern="[0-9]{1,2}:[0-9]{2}" required> (h:mm)</p>
+    <p><b>2e plongée</b> : <input type="number" name="p2" value="{{ saisie.p2 }}" min="1" required> m
+       &nbsp; <input type="number" name="d2" value="{{ saisie.d2 }}" min="1" required> min</p>
+    <button type="submit">Calculer</button>
+  </form>
+
+  {% if resultat %}
+  <div class="carte">
+    {% if resultat is string %}
+      <p class="erreur">⚠️ {{ resultat }}</p>
+    {% else %}
+      <p>Type : <b>{{ resultat.type }}</b></p>
+
+      <!-- Les étapes du calcul, seulement pour une successive -->
+      {% if resultat.type == "successive" %}
+      <table>
+        <tr><td>GPS de la 1re plongée</td><td><b>{{ resultat.gps_1ere }}</b></td></tr>
+        <tr><td>Tableau I : intervalle lu (arrondi en dessous)</td><td><b>{{ resultat.intervalle_lu }}</b></td></tr>
+        <tr><td>Tableau I : azote résiduel</td><td><b>{{ resultat.azote_residuel }}</b></td></tr>
+        <tr><td>Tableau II : ligne lue (arrondi au-dessus)</td><td><b>{{ "%.2f"|format(resultat.azote_lu) }}</b></td></tr>
+        <tr><td>Tableau II : colonne profondeur</td><td><b>{{ resultat.profondeur_t2 }} m</b></td></tr>
+        <tr><td>Majoration</td><td><b>{{ resultat.majoration }} min</b></td></tr>
+        <tr><td>Durée fictive</td><td><b>{{ resultat.duree_fictive }} min</b></td></tr>
+      </table>
+      {% endif %}
+
+      <!-- Le résultat final (même affichage que la page simple) -->
+      {% set r = resultat.resultat %}
+      {% if r is string %}
+        <p class="erreur">⚠️ {{ r }}</p>
+      {% else %}
+        <p>Lecture dans la table : <b>{{ r.profondeur_lue }} m / {{ r.duree_lue }} min</b></p>
+        {% if r.secours %}
+          <p class="alerte">⛔ Au-delà de 60 m, la plongée est interdite (tables de secours seulement).</p>
+        {% endif %}
+        {% if r.paliers %}
+          <ul>
+          {% for prof, minutes in r.paliers.items() %}
+            <li>Palier à {{ prof }} m : <b>{{ minutes }} min</b></li>
+          {% endfor %}
+          </ul>
+        {% else %}
+          <p>Pas de palier obligatoire.</p>
+        {% endif %}
+        <p>DTR : <b>{{ r.dtr }} min</b> &nbsp;|&nbsp; GPS : <b>{{ r.gps }}</b></p>
+        <canvas id="graphique"></canvas>
+        <p id="info-plongeur"></p>
+        <button id="pause">⏸ Pause</button>
+        <button id="rejouer">↺ Rejouer</button>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Les pages du PDF officiel avec les lignes et cases encadrées -->
+  {% include "_vues_pdf.html" %}
+
+  <p><small>Outil pédagogique : ne pas utiliser pour planifier une vraie plongée.</small></p>
+
+  {% if points2 %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="{{ url_for('static', filename='plongeur.js') }}"></script>
+  <script>
+    const courbes = [];                       // liste des courbes à dessiner
+
+    // Courbe 1 : seulement si on a une 1re plongée séparée (pas en consécutive)
+    {% if points1 %}
+    courbes.push({ label: "1re plongée", data: {{ points1 | tojson }},
+                   borderColor: "#7fd3ff", borderWidth: 2, borderDash: [6, 4], pointRadius: 2 });
+    {% endif %}
+
+    // Courbe 2 : toujours présente
+    courbes.push({ label: "{{ '2e plongée' if points1 else 'Plongée unique (consécutive)' }}",
+                   data: {{ points2 | tojson }},
+                   borderColor: "#f5a623", borderWidth: 3, pointRadius: 3 });
+
+    const chart = new Chart(document.getElementById("graphique"), {
+      type: "line",
+      data: { datasets: courbes },
+      options: {
+        plugins: { legend: { labels: { color: "white" } } },
+        scales: {
+          x: { type: "linear", title: { display: true, text: "Temps depuis le début de la plongée (min)", color: "white" },
+               ticks: { color: "white" }, grid: { color: "rgba(255,255,255,0.15)" } },
+          y: { reverse: true, min: 0, title: { display: true, text: "Profondeur (m)", color: "white" },
+               ticks: { color: "white" }, grid: { color: "rgba(255,255,255,0.15)" } }
+        }
+      }
+    });
+
+    // Liste des plongées à animer, dans l'ordre
+    const plongees = [];
+    {% if points1 %}
+    plongees.push({ nom: "1re plongée", points: {{ points1 | tojson }} });
+    {% endif %}
+    plongees.push({ nom: "{{ '2e plongée' if points1 else 'Plongée unique' }}", points: {{ points2 | tojson }} });
+
+    animerPlongeur(chart, plongees);
+  </script>
+  {% endif %}
+</body>
+</html>
