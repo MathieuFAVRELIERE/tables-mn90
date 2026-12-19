@@ -73,8 +73,8 @@
   <!-- Les pages du PDF officiel avec les lignes et cases encadrées -->
   {% include "_vues_pdf.html" %}
 
-  <p><small>Outil pédagogique : ne pas utiliser pour planifier une vraie plongée.</small></p>
-
+  {% include "_pied.html" %}
+  
   {% if points2 %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="{{ url_for('static', filename='plongeur.js') }}"></script>

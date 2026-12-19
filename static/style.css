@@ -32,3 +32,21 @@ td { padding: 4px 12px; }
 details.reponse { margin-top: 14px; background: #0f4a6e; border-radius: 8px; padding: 10px 14px; }
 details.reponse summary { cursor: pointer; font-weight: bold; color: #f5a623; }
 .solution { font-size: 1.2em; font-weight: bold; }
+
+/* Pied de page */
+.pied { margin-top: 30px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25);
+        text-align: center; opacity: 0.85; }
+.pied p { margin: 4px 0; }
+
+
+/* Encadré d'avertissement (modèle C, fond jaune léger) */
+.avertissement {
+  border: 2px solid #FAC775;               /* cadre jaune */
+  background: rgba(250, 199, 117, 0.15);   /* fond jaune très léger (15 %) */
+  color: #FAC775;                          /* texte jaune */
+  border-radius: 8px;                      /* coins arrondis */
+  padding: 10px 16px;                      /* espace intérieur */
+  font-size: 1.05em;                       /* un peu plus gros */
+  text-align: center;
+  margin-bottom: 10px;                     /* espace avec ta signature */
+}
